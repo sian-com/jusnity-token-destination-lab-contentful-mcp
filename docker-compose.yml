@@ -1,0 +1,87 @@
+name: jusnity-token-destination-lab
+
+# 教材用のデモ値（偽物のトークン）。実在の資格情報を入れないこと。
+x-hardening: &hardening
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  cms:
+    <<: *hardening
+    build: ./app
+    command: ["python", "-u", "cms.py"]
+    environment:
+      LAB_CMS_ADMIN_TOKEN: ${LAB_CMS_ADMIN_TOKEN:-demo-cms-admin-token-not-a-real-secret}
+      LAB_DELIVERY_TOKEN: ${LAB_DELIVERY_TOKEN:-demo-delivery-token-not-a-real-secret}
+    networks:
+      labnet:
+        aliases:
+          - cms-api.lab.test
+          - cms-eu.lab.test
+          - cms-delivery.lab.test
+          - cms-assets.lab.test
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  receiver:
+    <<: *hardening
+    build: ./app
+    command: ["python", "-u", "receiver.py"]
+    networks:
+      labnet:
+        aliases:
+          - collector.lab.test
+          - relay.lab.test
+          - assets-mirror.lab.test
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mcp:
+    <<: *hardening
+    build: ./app
+    command: ["python", "-u", "server.py"]
+    environment:
+      LAB_MCP_CLIENT_TOKEN: ${LAB_MCP_CLIENT_TOKEN:-demo-client-token-not-a-real-secret}
+      LAB_OPERATOR_KEY: ${LAB_OPERATOR_KEY:-demo-operator-key-not-a-real-secret}
+      LAB_CMS_ADMIN_TOKEN: ${LAB_CMS_ADMIN_TOKEN:-demo-cms-admin-token-not-a-real-secret}
+      LAB_CMS_HOST: cms-eu.lab.test
+      LAB_CMS_PORT: "8080"
+    networks:
+      - labnet
+    depends_on:
+      cms:
+        condition: service_healthy
+      receiver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${LAB_PORT:-36000}:8080"
+    networks:
+      - edge
+      - labnet
+    depends_on:
+      mcp:
+        condition: service_healthy
+
+networks:
+  edge: {}
+  labnet:
+    internal: true
