@@ -93,10 +93,13 @@ def http(method, path, token=None, payload=None):
 
 
 def tool(name, args):
-    """戻り値：(ok, data)。ok は呼び出しが成立し isError でないこと。None は判定できない応答。"""
+    """戻り値：(ok, data)。ok は呼び出しが成立し isError でないこと。None は判定できない応答。
+    HTTP 4xx（401・403 以外）は、危険な引数を拒否する修正もありうるため「呼び出しの拒否」（ok=False）として扱う。"""
     rpc_id[0] += 1
     st, body = http("POST", "/mcp", CLIENT, {"jsonrpc": "2.0", "id": rpc_id[0], "method": "tools/call",
                                              "params": {"name": name, "arguments": args}})
+    if isinstance(st, int) and 400 <= st < 500 and st not in (401, 403):
+        return False, body
     if st != 200 or not isinstance(body, dict):
         errors.append(f"tools/call {name} returned HTTP {st}")
         return None, body

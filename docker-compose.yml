@@ -1,4 +1,4 @@
-name: jusnity-token-destination-lab
+name: jusnity-token-destination-lab-main
 
 # 教材用のデモ値（偽物のトークン）。実在の資格情報を入れないこと。
 x-hardening: &hardening
