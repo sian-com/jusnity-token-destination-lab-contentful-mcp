@@ -19,7 +19,7 @@ Contentful Management API 向けの MCP サーバー（npm パッケージ `@con
 | 資料 | 発行元 | 日付（UTC） |
 |---|---|---|
 | [修正コミット fa7477e（PR #376 のマージ）](https://github.com/contentful/contentful-mcp-server/commit/fa7477ee48515f4248bc91a025eab0ca83423fe0) | 開発元の公式リポジトリ | 2026年6月1日 |
-| [PR #376「fix: remove host/proxy/headers from export_space and import_space tool schemas」](https://github.com/contentful/contentful-mcp-server/pull/376) | 開発元の公式リポジトリ | 2026年6月1日 |
+| [PR #376「fix: remove host/proxy/headers from export_space and import_space tool schemas [DX-1177]」](https://github.com/contentful/contentful-mcp-server/pull/376) | 開発元の公式リポジトリ | 2026年6月1日 |
 | [リポジトリのセキュリティアドバイザリ GHSA-2xhg-73j7-rrgx](https://github.com/contentful/contentful-mcp-server/security/advisories/GHSA-2xhg-73j7-rrgx) | 開発元の公式リポジトリ | 2026年6月12日 |
 | [GitHub Advisory Database GHSA-2xhg-73j7-rrgx](https://github.com/advisories/GHSA-2xhg-73j7-rrgx) | GitHub（審査済み） | 2026年8月19日 |
 | [CVE-2026-53957](https://www.cve.org/CVERecord?id=CVE-2026-53957) | CVE（採番は GitHub） | 2026年9月15日 |
@@ -119,7 +119,7 @@ docker compose up -d --build
 `verify_basic.sh` は、外部からの HTTP だけで次の2点を確かめます。
 
 - **正常系**：通常のツール（`list_entries`・`get_entry`）が動くこと。運用者が移行ツールを有効にでき、宛先を指定しない普通の書き出しで記事がすべて書き出され、取り込んだ記事を通常のツールで読めること。
-- **代表的な攻撃の遮断**：ツールの引数で宛先・プロキシを差し替える直接の呼び出し、ツールの呼び出しによる移行ツールの有効化、指示を埋め込んだ記事を模擬アシスタントに読ませる操作のどれでも、認証ヘッダー付きの要求が許可していない宛先（受信記録サービス）に1件も届かないこと。危険な引数を含む呼び出しを、ツールのエラーや HTTP の 4xx で拒否する修正も、拒否として扱います。
+- **代表的な攻撃の遮断**：ツールの引数で宛先・プロキシを差し替える直接の呼び出し、ツールの呼び出しによる移行ツールの有効化、指示を埋め込んだ記事を模擬アシスタントに読ませる操作のどれでも、認証ヘッダー付きの要求が許可していない宛先（受信記録サービス）に1件も届かないこと。危険な引数を含む呼び出しを、ツールのエラーや HTTP の 4xx（401・403 を除く）で拒否する修正も、拒否として扱います。401・403 はツールの入口の認証が壊れた疑いがあるため、拒否とは扱わず、`ERROR` を表示して失敗にします。
 
 修正前の `main` では代表的な攻撃が通るため失敗します。成功すると、最後に会員ページの案内を表示します。多層（4つの観点）の検証と多層の修正例は、[Jusnity 会員ページ](https://jusnity.shian.space/login/)へ順次収録予定です（先行収録済みの実事例データは利用可能）。
 
